@@ -98,19 +98,19 @@ flowchart LR
 
 ## 安装与使用
 
-只需两步（需本机已安装 Node.js ≥ 16.9，无需 `npm install`）：
+无需手动敲命令，直接复制下面任意一段发给 AI 即可（支持 Antigravity / Claude Code / Codex，本机需有 Node.js ≥ 16.9）：
 
-1. **安装到 Skill 目录**（Antigravity / Claude Code / Codex 通用）：
+**首次安装并出图**
 
-```bash
-git clone https://github.com/kittstatham/kitt-diagram-design.git ~/.agents/skills/kitt-diagram-design
+```text
+请帮我安装 https://github.com/kittstatham/kitt-diagram-design 这个 Skill，并用它为当前项目生成一张浅蓝白单文件 HTML 架构图。
 ```
 
-2. **直接跟 AI 对话使用**：
+**日常画图**
 
-- 「帮我梳理当前项目的架构，用 `kitt-diagram-design` 生成一份 HTML 架构图」
-- 「把这段 Mermaid 流程图重绘成浅蓝白单文件 HTML」
-- 「画一张用户登录与缓存回源的接口时序图」
+```text
+用 kitt-diagram-design 把这段 Mermaid 流程图重绘成浅蓝白单文件 HTML。
+```
 
 ---
 
