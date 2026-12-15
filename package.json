@@ -1,6 +1,7 @@
 {
   "name": "kitt-diagram-design",
   "version": "1.1.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "Deterministic light blue-white editorial technical diagram skill with zero external dependencies.",
