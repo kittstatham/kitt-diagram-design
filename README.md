@@ -103,13 +103,16 @@ flowchart LR
 **首次安装并出图**
 
 ```text
-请帮我安装 https://github.com/kittstatham/kitt-diagram-design 这个 Skill，并用它为当前项目生成一张浅蓝白单文件 HTML 架构图。
+请帮我安装 Skill：
+https://github.com/kittstatham/kitt-diagram-design
+装好后用它为当前项目生成一张浅蓝白单文件 HTML 架构图。
 ```
 
 **日常画图**
 
 ```text
-用 kitt-diagram-design 把这段 Mermaid 流程图重绘成浅蓝白单文件 HTML。
+用 kitt-diagram-design 把下面这段 Mermaid 流程图
+重绘成浅蓝白单文件 HTML：
 ```
 
 ---
