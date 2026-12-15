@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "eyebrow": "DATAFLOW · 隐私隔离血缘图",
+    "title": "埋点事件脱敏与数仓血缘管线",
+    "subtitle": "明晰原始采集、PII 脱敏隔离、指标聚合与多端消费的边界分级。",
+    "insight": "核心判断：所有含 PII 字段的数据流在进入数仓前强制经过脱敏网关，消费侧仅触达匿名宽表。"
+  },
+  "stages": [
+    { "label": "端侧采集" },
+    { "label": "脱敏清洗" },
+    { "label": "数仓存储" },
+    { "label": "消费应用" }
+  ],
+  "nodes": [
+    { "id": "app_sdk", "type": "frontend", "label": "客户端埋点", "sublabel": "SDK Events", "stage": 0, "row": 0 },
+    { "id": "order_db", "type": "database", "label": "交易业务库", "sublabel": "CDC Binlog", "stage": 0, "row": 1 },
+    { "id": "pii_guard", "type": "security", "label": "PII 脱敏网关", "sublabel": "Hash + Mask", "stage": 1, "row": 0, "focal": true },
+    { "id": "kafka_bus", "type": "messagebus", "label": "事件总线", "sublabel": "Kafka Topic", "stage": 1, "row": 1 },
+    { "id": "dw_core", "type": "database", "label": "离线数仓", "sublabel": "ClickHouse", "stage": 2, "row": 1, "focal": true },
+    { "id": "bi_dash", "type": "success", "label": "经营看板", "sublabel": "仅聚合指标", "stage": 3, "row": 0 },
+    { "id": "ml_feat", "type": "cloud", "label": "特征平台", "sublabel": "T+1 批同步", "stage": 3, "row": 2 }
+  ],
+  "flows": [
+    { "from": "app_sdk", "to": "pii_guard", "label": "点击流", "classification": "PII touch", "variant": "security" },
+    { "from": "order_db", "to": "kafka_bus", "label": "订单增量", "classification": "masked", "variant": "default" },
+    { "from": "pii_guard", "to": "dw_core", "label": "匿名事件", "classification": "non-PII", "variant": "emphasis", "fromSide": "right", "toSide": "top", "via": [[540, 118]], "labelAt": [465, 106] },
+    { "from": "kafka_bus", "to": "dw_core", "label": "明细宽表", "classification": "approved", "variant": "default", "fromSide": "right", "toSide": "left", "labelDy": -14 },
+    { "from": "dw_core", "to": "bi_dash", "label": "指标视图", "classification": "aggregated", "variant": "emphasis", "fromSide": "right", "toSide": "left", "via": [[645, 224], [645, 118]], "labelDx": 10, "labelDy": -14 },
+    { "from": "dw_core", "to": "ml_feat", "label": "特征向量", "classification": "batch", "variant": "dashed", "fromSide": "bottom", "toSide": "left", "via": [[540, 330]], "labelAt": [612, 316] }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "01 · PII 强隔离边界",
+      "items": [
+        "端侧原始设备号与手机号在 `PII 脱敏网关` 完成不可逆哈希后再落盘。"
+      ]
+    },
+    {
+      "dot": "primary",
+      "title": "02 · 四阶段线性血缘",
+      "items": [
+        "从采集、清洗、存储到消费单向推进，杜绝消费端反向写回原始库。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "03 · 实时与离线分离",
+      "items": [
+        "经营看板直连聚合视图，特征平台通过 `T+1` 批处理异步同步。"
+      ]
+    }
+  ]
+}

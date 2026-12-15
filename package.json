@@ -1,0 +1,13 @@
+{
+  "name": "kitt-diagram-design",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic light blue-white editorial technical diagram skill with zero external dependencies.",
+  "engines": {
+    "node": ">=16.9.0"
+  },
+  "bin": {
+    "kitt-diagram": "./bin/kitt-diagram.mjs"
+  }
+}

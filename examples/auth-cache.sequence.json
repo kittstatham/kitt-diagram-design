@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "eyebrow": "SEQUENCE · 鉴权与缓存回源",
+    "title": "网关鉴权与缓存穿透保护时序",
+    "subtitle": "展示令牌校验、缓存未命中回源及单飞合并回写缓存的完整调用链。",
+    "insight": "核心判断：网关先行拦截无效令牌，缓存层通过短锁防止高并发回源击穿数据库。"
+  },
+  "participants": [
+    { "id": "client", "type": "frontend", "label": "客户端", "sublabel": "Web App" },
+    { "id": "gateway", "type": "security", "label": "API 网关", "sublabel": "JWT Auth" },
+    { "id": "cache", "type": "messagebus", "label": "Redis 缓存", "sublabel": "Cluster", "focal": true },
+    { "id": "service", "type": "backend", "label": "核心服务", "sublabel": "Go RPC", "focal": true },
+    { "id": "db", "type": "database", "label": "主数据库", "sublabel": "Postgres" }
+  ],
+  "segments": [
+    { "from": 146, "to": 236, "label": "01 / AUTH & CACHE PROBE" },
+    { "from": 248, "to": 398, "label": "02 / SINGLEFLIGHT BACKFILL" }
+  ],
+  "activations": [
+    { "participant": "gateway", "from": 168, "to": 436, "type": "security" },
+    { "participant": "service", "from": 268, "to": 388, "type": "backend" }
+  ],
+  "messages": [
+    { "from": "client", "to": "gateway", "y": 176, "label": "GET /v1/profile", "variant": "emphasis" },
+    { "from": "gateway", "to": "cache", "y": 216, "label": "GET user:1024", "variant": "security", "note": "miss" },
+    { "from": "gateway", "to": "service", "y": 276, "label": "FetchProfile(1024)", "variant": "emphasis" },
+    { "from": "service", "to": "db", "y": 314, "label": "SELECT ... WHERE id=1024", "variant": "default" },
+    { "from": "db", "to": "service", "y": 348, "label": "row data", "variant": "return" },
+    { "from": "service", "to": "cache", "y": 382, "label": "SETEX 300s", "variant": "dashed" },
+    { "from": "gateway", "to": "client", "y": 430, "label": "200 OK JSON", "variant": "return" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "01 · 边界前置鉴权",
+      "items": [
+        "`API 网关` 完成签名与过期校验，无效请求不进入下游服务与存储。"
+      ]
+    },
+    {
+      "dot": "primary",
+      "title": "02 · 缓存回源防击穿",
+      "items": [
+        "`核心服务` 使用 `singleflight` 合并同 Key 并发回源，回写 `Redis` 后返回。"
+      ]
+    },
+    {
+      "dot": "link",
+      "title": "03 · 异步语义区分",
+      "items": [
+        "实线强调主调用链路，虚线标识返回路径与异步缓存回填。"
+      ]
+    }
+  ]
+}

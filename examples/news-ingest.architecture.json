@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "eyebrow": "ARCHITECTURE · 单向收口参考",
+    "title": "每日情报单向收口架构",
+    "subtitle": "本地并发采集四通道与云端早报合流后，经受限通道单次提交原子发布。",
+    "insight": "核心判断：将选稿推理留在本地节点，渲染容器保持无网只读，彻底消除发布竞态。",
+    "source": "示例架构口径 · 仅演示系统拓扑与代码溯源字段"
+  },
+  "components": [
+    {
+      "id": "x_raw",
+      "type": "external",
+      "label": "云端早报源",
+      "sublabel": "07:00 原报",
+      "badge": "EXT",
+      "pos": [48, 48],
+      "size": [168, 78]
+    },
+    {
+      "id": "local_collect",
+      "type": "frontend",
+      "label": "四通道并发采集",
+      "sublabel": "YT / GH / Bili / XHS",
+      "badge": "COLLECT",
+      "src": "collect_all.py:48",
+      "pos": [48, 260],
+      "size": [168, 86]
+    },
+    {
+      "id": "merger",
+      "type": "backend",
+      "label": "五源统一选稿器",
+      "sublabel": "规则评分 + LLM 复选",
+      "badge": "CORE",
+      "src": "merge_edition.py:112",
+      "focal": true,
+      "pos": [288, 174],
+      "size": [176, 92]
+    },
+    {
+      "id": "ingest",
+      "type": "backend",
+      "label": "单次收件服务",
+      "sublabel": "Unix Socket 校验",
+      "badge": "INGEST",
+      "src": "ingest_srv.py:34",
+      "pos": [556, 174],
+      "size": [168, 92]
+    },
+    {
+      "id": "sqlite",
+      "type": "database",
+      "label": "SQLite 持久化",
+      "sublabel": "sources + merged",
+      "badge": "DB",
+      "pos": [556, 48],
+      "size": [168, 78]
+    },
+    {
+      "id": "site_out",
+      "type": "success",
+      "label": "原子静态站点",
+      "sublabel": "fsync + replace",
+      "badge": "OUT",
+      "focal": true,
+      "pos": [556, 306],
+      "size": [168, 82]
+    },
+    {
+      "id": "gateway",
+      "type": "security",
+      "label": "只读网关交付",
+      "sublabel": "HTTPS :88",
+      "badge": "SEC",
+      "pos": [800, 306],
+      "size": [156, 82]
+    }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "LOCAL ORCHESTRATION", "wraps": ["local_collect", "merger"], "pad": 28 },
+    { "kind": "security-group", "label": "NO-NET RENDER SANDBOX", "wraps": ["ingest", "sqlite", "site_out"], "pad": 28 }
+  ],
+  "connections": [
+    { "from": "x_raw", "to": "merger", "label": "读取原报", "fromSide": "right", "toSide": "top", "via": [[376, 87]], "labelAt": [310, 74] },
+    { "from": "local_collect", "to": "merger", "label": "本地来源", "fromSide": "right", "toSide": "bottom", "via": [[376, 303]], "labelAt": [310, 290] },
+    { "from": "merger", "to": "ingest", "label": "1X PUSH", "variant": "emphasis", "fromSide": "right", "toSide": "left", "labelDy": -12 },
+    { "from": "ingest", "to": "sqlite", "label": "同事务写库", "fromSide": "top", "toSide": "bottom", "labelDx": 42, "labelDy": 4 },
+    { "from": "ingest", "to": "site_out", "label": "ATOMIC HTML", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "labelAt": [684, 288] },
+    { "from": "site_out", "to": "gateway", "label": "RO MOUNT", "variant": "security", "fromSide": "right", "toSide": "left", "labelDy": -12 }
+  ],
+  "cards": [
+    {
+      "dot": "primary",
+      "title": "01 · 五源合流与选稿策略",
+      "items": [
+        "本地节点并发拉取四通道，最长等待云端 `X 原报` 就绪后统一进入评分。",
+        "采用规则权重初筛与 `DeepSeek` 复选，降级时自动回退至确定性排序。"
+      ],
+      "footer": "merge_edition.py:112"
+    },
+    {
+      "dot": "ink",
+      "title": "02 · 无网沙箱与原子提交",
+      "items": [
+        "渲染容器运行于 `--network none` 隔离环境，仅经受限通道单次收件。",
+        "静态页面通过 `fsync + os.replace` 原子替换，消除半写入撕裂。"
+      ],
+      "footer": "ingest_srv.py:34"
+    },
+    {
+      "dot": "link",
+      "title": "03 · 只读交付与零交叉校验",
+      "items": [
+        "公开站点与登录工作台只读挂载静态产物，权限边界清晰。",
+        "本图全部连线通过 `9/9` 正交零交叉与焦点预算校验。"
+      ]
+    }
+  ]
+}

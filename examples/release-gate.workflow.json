@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "eyebrow": "WORKFLOW · 发布门禁泳道图",
+    "title": "变更发布与回滚审批流水线",
+    "subtitle": "覆盖代码提交、自动化门禁、灰度放量及异常回滚的跨角色协同路径。",
+    "insight": "核心判断：将人工复核收敛到灰度前唯一卡点，常规构建与回滚全部自动化闭环。"
+  },
+  "lanes": [
+    { "id": "dev", "label": "研发提交" },
+    { "id": "ci", "label": "CI 门禁与发布" },
+    { "id": "ex", "label": "异常拦截与回滚", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "p1", "label": "01 / 准入校验", "fromCol": 0, "toCol": 1 },
+    { "id": "p2", "label": "02 / 审批放量", "fromCol": 2, "toCol": 4, "variant": "emphasis" }
+  ],
+  "mainPath": ["open_pr", "build_test", "sec_gate", "canary", "prod_ok"],
+  "nodes": [
+    { "id": "open_pr", "lane": "dev", "col": 0, "type": "frontend", "label": "发起变更", "sublabel": "PR + 自测" },
+    { "id": "build_test", "lane": "ci", "col": 1, "type": "backend", "label": "构建与单测", "sublabel": "lint + test" },
+    { "id": "sec_gate", "lane": "ci", "col": 2, "type": "security", "label": "门禁审批", "sublabel": "规则 + 人工", "focal": true },
+    { "id": "canary", "lane": "ci", "col": 3, "type": "cloud", "label": "灰度放量", "sublabel": "10% 观测" },
+    { "id": "prod_ok", "lane": "ci", "col": 4, "type": "success", "label": "全量上线", "sublabel": "100% 稳定", "focal": true },
+    { "id": "rollback", "lane": "ex", "col": 3, "type": "security", "label": "自动回滚", "sublabel": "SLO 告警触发" }
+  ],
+  "edges": [
+    { "from": "open_pr", "to": "build_test", "label": "webhook", "variant": "emphasis", "fromSide": "right", "toSide": "top", "route": "drop", "bias": 0.65, "labelAt": [196, 132] },
+    { "from": "build_test", "to": "sec_gate", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "from": "sec_gate", "to": "canary", "label": "签核通过", "variant": "emphasis", "fromSide": "right", "toSide": "left", "labelDy": -38 },
+    { "from": "canary", "to": "prod_ok", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "from": "canary", "to": "rollback", "label": "指标异常", "variant": "security", "fromSide": "bottom", "toSide": "top", "labelDx": 36, "labelDy": 4 }
+  ],
+  "cards": [
+    {
+      "dot": "primary",
+      "title": "01 · 门禁分层原则",
+      "items": [
+        "静态扫描与单测在 `CI` 阶段自动拦截，不占用人工审批注意力。",
+        "仅在 `canary` 灰度前设置唯一人工卡点，缩短交付周期。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "02 · 异常泳道隔离",
+      "items": [
+        "错误率或延迟突破阈值时直接路由至 `EX` 异常泳道执行自动回滚。"
+      ]
+    },
+    {
+      "dot": "link",
+      "title": "03 · 可观测回执",
+      "items": [
+        "全量上线后自动回写发布版本与校验摘要至工单系统。"
+      ]
+    }
+  ]
+}

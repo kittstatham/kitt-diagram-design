@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "eyebrow": "LIFECYCLE · 任务状态机",
+    "title": "异步任务执行与终态流转",
+    "subtitle": "规范任务排队、执行中、人工确认挂起、重试与两类终态出口的迁移条件。",
+    "insight": "核心判断：所有非终态均不得长期滞留，超限重试与人工拒绝均收口至明确终态。"
+  },
+  "lanes": [
+    { "id": "main", "label": "主执行阶段" },
+    { "id": "waiting", "label": "挂起与人工确认" },
+    { "id": "terminal", "label": "终态出口" }
+  ],
+  "states": [
+    { "id": "queued", "type": "start", "label": "已入队", "sublabel": "Queued", "step": "01", "lane": "main", "col": 0 },
+    { "id": "running", "type": "active", "label": "执行中", "sublabel": "Running", "step": "02", "lane": "main", "col": 2, "focal": true },
+    { "id": "verifying", "type": "decision", "label": "结果校验", "sublabel": "Check", "step": "03", "lane": "main", "col": 4 },
+    { "id": "approval", "type": "waiting", "label": "待人工确认", "sublabel": "Paused", "lane": "waiting", "col": 1 },
+    { "id": "done", "type": "success", "label": "执行成功", "sublabel": "Completed", "lane": "terminal", "col": 2, "focal": true },
+    { "id": "failed", "type": "failure", "label": "失败终止", "sublabel": "Aborted", "lane": "terminal", "col": 0 }
+  ],
+  "transitions": [
+    { "from": "queued", "to": "running", "label": "dispatch", "variant": "emphasis", "fromSide": "right", "toSide": "left", "labelDy": -12 },
+    { "from": "running", "to": "verifying", "label": "output", "variant": "emphasis", "fromSide": "right", "toSide": "left", "labelDy": -12 },
+    { "from": "running", "to": "approval", "label": "high risk", "variant": "security", "fromSide": "bottom", "toSide": "top", "via": [[470, 200], [470, 200]], "route": "drop", "labelDx": -42, "labelDy": 6 },
+    { "from": "approval", "to": "failed", "label": "reject", "variant": "security", "fromSide": "bottom", "toSide": "top", "route": "drop", "labelDx": -34, "labelDy": 6 },
+    { "from": "verifying", "to": "done", "label": "pass", "variant": "emphasis", "fromSide": "bottom", "toSide": "right", "via": [[830, 442]], "labelAt": [856, 300] }
+  ],
+  "cards": [
+    {
+      "dot": "primary",
+      "title": "01 · 正常主路径",
+      "items": [
+        "`已入队` → `执行中` → `结果校验` → `执行成功` 构成主干闭环。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "02 · 高风险中断机制",
+      "items": [
+        "触发敏感操作时挂起至 `待人工确认`，拒绝后直接落入 `失败终止`。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "03 · 终态收口保证",
+      "items": [
+        "终态区禁止向外流转，确保每个任务实例均有可审计出口。"
+      ]
+    }
+  ]
+}

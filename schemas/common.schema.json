@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kitt-diagram-design/schemas/common.schema.json",
+  "title": "Blue-White Diagram Shared Definitions",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+    },
+    "point": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number" },
+        { "type": "number" }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "componentType": {
+      "enum": ["frontend", "backend", "database", "cloud", "security", "messagebus", "external", "success"]
+    },
+    "variant": {
+      "enum": ["default", "emphasis", "security", "dashed"]
+    },
+    "side": {
+      "enum": ["left", "right", "top", "bottom"]
+    },
+    "metaBase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "subtitle": { "type": "string" },
+        "eyebrow": { "type": "string" },
+        "insight": { "type": "string" },
+        "source": { "type": "string" },
+        "desc": { "type": "string" },
+        "output": { "type": "string" },
+        "animation": { "enum": ["trace", "none"] },
+        "grid": { "enum": ["on", "off"] },
+        "viewBox": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "number", "minimum": 320 },
+            { "type": "number", "minimum": 240 }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dot", "title", "items"],
+        "properties": {
+          "dot": {
+            "enum": ["primary", "ink", "link", "slate", "amber", "rose", "emerald", "cyan", "violet", "orange"]
+          },
+          "title": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "footer": { "type": "string" }
+        }
+      }
+    }
+  }
+}
